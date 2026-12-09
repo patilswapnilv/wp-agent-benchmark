@@ -1,10 +1,23 @@
-# Harbor environment overlay for WPAI Conditions B and C on top of apeatling/wp-agent-benchmark.
+# Harbor environment overlay for WPAI Conditions B, C, and D on top of apeatling/wp-agent-benchmark.
 #
-# Build from the root of the wp-agent-experience repository:
+# Build using a wp-agent-experience checkout as the Docker build context:
+#   docker build -t wpab-wpai-cond-b:latest \
+#     --build-arg BASE_IMAGE=wpab-dev-machine:latest \
+#     --build-arg WPAI_CONDITION=B \
+#     -f benchmarks/environments/wpai-overlay/Dockerfile.wpai-overlay \
+#     /path/to/wp-agent-experience
+#
 #   docker build -t wpab-wpai-cond-c:latest \
 #     --build-arg BASE_IMAGE=wpab-dev-machine:latest \
 #     --build-arg WPAI_CONDITION=C \
-#     -f benchmarks/wpab-integration/Dockerfile.wpai-overlay .
+#     -f benchmarks/environments/wpai-overlay/Dockerfile.wpai-overlay \
+#     /path/to/wp-agent-experience
+#
+#   docker build -t wpab-wpai-cond-d:latest \
+#     --build-arg BASE_IMAGE=wpab-dev-machine:latest \
+#     --build-arg WPAI_CONDITION=D \
+#     -f benchmarks/environments/wpai-overlay/Dockerfile.wpai-overlay \
+#     /path/to/wp-agent-experience
 
 ARG BASE_IMAGE=ubuntu:24.04
 FROM ${BASE_IMAGE}
@@ -19,9 +32,15 @@ COPY skills/wp-platform-selection /opt/wpai/skills/wp-platform-selection
 COPY registry/wp-capabilities.json /opt/wpai/registry/wp-capabilities.json
 COPY registry/schema/wp-capabilities.schema.json /opt/wpai/registry/schema/wp-capabilities.schema.json
 COPY blueprints /opt/wpai/blueprints
+COPY packages/wpai-cli/package.json /opt/wpai/packages/wpai-cli/package.json
+COPY packages/wpai-cli/tsconfig.json /opt/wpai/packages/wpai-cli/tsconfig.json
+COPY packages/wpai-cli/README.md /opt/wpai/packages/wpai-cli/README.md
+COPY packages/wpai-cli/src /opt/wpai/packages/wpai-cli/src
+COPY packages/wpai-cli/scripts /opt/wpai/packages/wpai-cli/scripts
+COPY benchmarks/wpab-integration/system-prompts /opt/wpai/system-prompts
 COPY benchmarks/wpab-integration/setup-wpai-env.sh /opt/wpai/setup-wpai-env.sh
 
 RUN chmod +x /opt/wpai/setup-wpai-env.sh \
-    && /opt/wpai/setup-wpai-env.sh --condition "${WPAI_CONDITION}" --wpai-home /opt/wpai
+    && /opt/wpai/setup-wpai-env.sh --condition "${WPAI_CONDITION}" --wpai-home /opt/wpai --workdir /app
 
 WORKDIR /app

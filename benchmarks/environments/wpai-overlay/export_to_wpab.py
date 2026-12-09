@@ -5,9 +5,9 @@ Conforms strictly to `schema/choose-run.schema.json` (`schema_version: "1.0"`,
 `additionalProperties: false`).
 
 Usage:
-    python3 benchmarks/wpab-integration/export_to_wpab.py \
-        --input benchmarks/results/runs.jsonl \
-        --output benchmarks/results/wpab-choose-runs.jsonl \
+    python3 benchmarks/environments/wpai-overlay/export_to_wpab.py \
+        --input /path/to/runs.jsonl \
+        --output data/local/choose-wpai.jsonl \
         --batch 2026-11
 """
 
@@ -108,6 +108,7 @@ def convert_record(
         "A": "wpai-baseline",
         "B": "wpai-discovery-registry",
         "C": "wpai-discovery-registry-runtime",
+        "D": "wpai-unprompted-discovery",
     }
 
     record: dict[str, Any] = {
@@ -128,9 +129,13 @@ def convert_record(
         "auth": auth,
         "status": status,
         "status_detail": run.get("status_detail"),
-        "started_at": _iso_utc(run.get("started_at")),
+        "started_at": _iso_utc(run.get("started_at") or run.get("timestamp_utc")),
         "finished_at": run.get("finished_at"),
-        "duration_s": float(run["duration_s"]) if run.get("duration_s") is not None else None,
+        "duration_s": (
+            float(run["duration_s"])
+            if run.get("duration_s") is not None
+            else (float(run["duration_sec"]) if run.get("duration_sec") is not None else None)
+        ),
         "input_tokens": int(run["input_tokens"]) if run.get("input_tokens") is not None else None,
         "cached_tokens": int(run["cached_tokens"]) if run.get("cached_tokens") is not None else None,
         "output_tokens": int(run["output_tokens"]) if run.get("output_tokens") is not None else None,
@@ -181,7 +186,7 @@ def export_jsonl(input_path: Path, output_path: Path, *, batch: str) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Export WPAI runs.jsonl to wp-agent-benchmark choose-run v1.0 JSONL.")
     parser.add_argument("--input", type=Path, default=Path("benchmarks/results/runs.jsonl"))
-    parser.add_argument("--output", type=Path, default=Path("benchmarks/results/wpab-choose-runs.jsonl"))
+    parser.add_argument("--output", type=Path, default=Path("data/local/choose-wpai.jsonl"))
     parser.add_argument("--batch", type=str, default=datetime.now(timezone.utc).strftime("%Y-%m"))
     args = parser.parse_args(argv)
 

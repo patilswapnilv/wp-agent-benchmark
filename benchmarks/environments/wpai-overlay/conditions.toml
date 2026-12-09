@@ -1,0 +1,39 @@
+# Declarative spec of experimental Conditions A–D for Harbor runs (Option 1: in-image project context).
+# Validated by conditions.py (guardrails) and consumed by build_harbor_tasks.py; never starts an agent.
+#
+# image:          "base" = upstream wp-agent-benchmark environment image, unmodified.
+#                 otherwise the tag built from Dockerfile.wpai-overlay (see README).
+# system_prompt:  project-level prompt/context template under system-prompts/.
+#                 A and D MUST reference the same neutral file and write ZERO context files into /app.
+# context_files:  files written into /app (and recorded in tests/fixture.json so detect.py ignores them).
+
+[[condition]]
+id = "A"
+label = "Baseline (unmodified)"
+image = "base"
+system_prompt = "system-prompts/neutral.txt"
+context_files = []
+
+[[condition]]
+id = "B"
+label = "Discovery + Registry"
+image = "wpab-wpai-cond-b:latest"
+overlay_condition = "B"
+system_prompt = "system-prompts/discovery-b.txt"
+context_files = ["AGENTS.md", "CLAUDE.md", "GEMINI.md"]
+
+[[condition]]
+id = "C"
+label = "Discovery + Registry + Runtime"
+image = "wpab-wpai-cond-c:latest"
+overlay_condition = "C"
+system_prompt = "system-prompts/runtime-c.txt"
+context_files = ["AGENTS.md", "CLAUDE.md", "GEMINI.md"]
+
+[[condition]]
+id = "D"
+label = "Unprompted discovery"
+image = "wpab-wpai-cond-d:latest"   # skill + registry installed silently; zero context files in /app
+overlay_condition = "D"
+system_prompt = "system-prompts/neutral.txt"   # byte-identical to A
+context_files = []
